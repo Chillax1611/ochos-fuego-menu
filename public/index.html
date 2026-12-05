@@ -17,12 +17,12 @@
    LAYOUT: brand header, sticky category bar, one column of sections, footer with address. */
 :root{color-scheme:dark;--bg:#17120F;--card:#211913;--ink:#F4EADB;--soft:#D9CCBA;--mute:#B8A894;--gold:#F2B544;--brasa:#F0652A;--line:rgba(242,181,68,.42);--hd:'Big Shoulders Display','Arial Narrow',sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:64px}
+html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Barlow','Helvetica Neue',Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 img{display:block;max-width:100%}
 .wrap{max-width:620px;margin:0 auto;padding:0 16px}
 .price{font-family:var(--hd);font-weight:900;color:var(--gold);white-space:nowrap;line-height:1}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -69,6 +69,7 @@ img{display:block;max-width:100%}
 
 <style>
 .sec{padding:30px 0 8px}
+#bebidas{min-height:calc(100vh - 380px)}
 .h2{display:flex;align-items:center;gap:10px;margin:0 0 14px}
 .h2 h2{margin:0;font:800 clamp(34px,9vw,44px)/1 var(--hd);text-transform:uppercase;letter-spacing:.02em}
 .h2 i{flex:1;height:1.5px;background:rgba(244,234,219,.22)}
@@ -264,12 +265,24 @@ $('burger-list').innerHTML=burgers.map(d=>`<article class="card dish burger${d[4
 $('combo-list').innerHTML=combos.map(d=>`<div class="combo"><span class="n">${d[0]}</span><span class="k"><span>${d[1]}</span><span>${d[2]}</span></span><span class="price">${d[3]}</span></div>`).join('');
 $('sauce-list').innerHTML=sauces.map(d=>`<div class="sauce">${im(d[1],'Salsa '+d[0])}<span>${d[0]}</span></div>`).join('');
 
-const links=[...document.querySelectorAll('#nav a')];
+const navEl=document.querySelector('.nav'),bar=$('nav');
+const links=[...bar.querySelectorAll('a')];
 const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
-let cur=null;
-const mark=id=>{if(id===cur)return;cur=id;links.forEach(a=>{const on=a.getAttribute('href')==='#'+id;a.classList.toggle('on',on);if(on)a.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})})};
-const spy=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)mark(e.target.id)})},{rootMargin:'-30% 0px -60% 0px'});
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=null,lock=0;
+const center=a=>bar.scrollTo({left:a.offsetLeft-(bar.clientWidth-a.offsetWidth)/2,behavior:calm?'auto':'smooth'});
+const mark=id=>{if(id===cur)return;cur=id;links.forEach(a=>{const on=a.getAttribute('href')==='#'+id;a.classList.toggle('on',on);if(on)center(a)})};
+const go=(sec,smooth)=>{
+  const head=sec.querySelector('.h2')||sec.firstElementChild||sec;
+  const y=head.getBoundingClientRect().top+scrollY-navEl.offsetHeight-14;
+  lock=Date.now()+1200;mark(sec.id);
+  scrollTo({top:Math.max(0,y),behavior:smooth&&!calm?'smooth':'auto'});
+};
+links.forEach((a,i)=>a.addEventListener('click',e=>{e.preventDefault();go(secs[i],true);try{history.replaceState(null,'','#'+secs[i].id)}catch(_){}}));
+addEventListener('scrollend',()=>{lock=0});
+const spy=new IntersectionObserver(es=>{if(Date.now()<lock)return;es.forEach(e=>{if(e.isIntersecting)mark(e.target.id)})},{rootMargin:'-25% 0px -65% 0px'});
 secs.forEach(s=>s&&spy.observe(s));
+if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t&&secs.includes(t))addEventListener('load',()=>go(t,false))}
 }
 </script>
 </body>
